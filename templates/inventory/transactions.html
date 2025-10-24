@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Transaction History - Inventory Management System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 class="card-title">Transaction History</h1>
+    
+    <form method="GET" style="margin-bottom: 1.5rem; display: flex; gap: 1rem;">
+        <select name="warehouse_id">
+            <option value="">All Warehouses</option>
+            {% for warehouse in warehouses %}
+            <option value="{{ warehouse.id }}" {% if warehouse.id == selected_warehouse %}selected{% endif %}>{{ warehouse.name }}</option>
+            {% endfor %}
+        </select>
+        
+        <select name="type">
+            <option value="">All Types</option>
+            <option value="incoming" {% if selected_type == 'incoming' %}selected{% endif %}>Incoming</option>
+            <option value="outgoing" {% if selected_type == 'outgoing' %}selected{% endif %}>Outgoing</option>
+        </select>
+        
+        <button type="submit" class="btn btn-primary">Filter</button>
+    </form>
+    
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Product</th>
+                <th>Warehouse</th>
+                <th>Quantity</th>
+                <th>User</th>
+                <th>Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for transaction in transactions.items %}
+            <tr>
+                <td>{{ transaction.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>
+                    {% if transaction.transaction_type == 'incoming' %}
+                    <span class="badge badge-success">Incoming</span>
+                    {% else %}
+                    <span class="badge badge-danger">Outgoing</span>
+                    {% endif %}
+                </td>
+                <td><a href="{{ url_for('products.view_product', product_id=transaction.product.id) }}" style="color: #667eea;">{{ transaction.product.name }}</a></td>
+                <td>{{ transaction.warehouse.name }}</td>
+                <td>{{ transaction.quantity }}</td>
+                <td>{{ transaction.user.username }}</td>
+                <td>{{ transaction.notes or '-' }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" style="text-align: center;">No transactions found</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <div class="pagination">
+        {% if transactions.has_prev %}
+        <a href="{{ url_for('inventory.transactions', page=transactions.prev_num, warehouse_id=selected_warehouse, type=selected_type) }}">« Previous</a>
+        {% endif %}
+        
+        {% for page_num in transactions.iter_pages() %}
+            {% if page_num %}
+                {% if page_num == transactions.page %}
+                <span class="active">{{ page_num }}</span>
+                {% else %}
+                <a href="{{ url_for('inventory.transactions', page=page_num, warehouse_id=selected_warehouse, type=selected_type) }}">{{ page_num }}</a>
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+        
+        {% if transactions.has_next %}
+        <a href="{{ url_for('inventory.transactions', page=transactions.next_num, warehouse_id=selected_warehouse, type=selected_type) }}">Next »</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

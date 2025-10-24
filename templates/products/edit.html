@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Product - Inventory Management System{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <h1 class="card-title">Edit Product</h1>
+    
+    <form method="POST">
+        <div class="form-group">
+            <label for="name">Product Name *</label>
+            <input type="text" id="name" name="name" value="{{ product.name }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="sku">SKU *</label>
+            <input type="text" id="sku" name="sku" value="{{ product.sku }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" rows="4">{{ product.description or '' }}</textarea>
+        </div>
+        
+        <div class="form-group">
+            <label for="supplier_id">Supplier *</label>
+            <select id="supplier_id" name="supplier_id" required>
+                {% for supplier in suppliers %}
+                <option value="{{ supplier.id }}" {% if supplier.id == product.supplier_id %}selected{% endif %}>{{ supplier.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="price">Price *</label>
+            <input type="number" id="price" name="price" step="0.01" value="{{ product.price }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="min_stock">Minimum Stock Level</label>
+            <input type="number" id="min_stock" name="min_stock" value="{{ product.min_stock_level }}">
+        </div>
+        
+        <div class="form-group">
+            <label for="category">Category</label>
+            <input type="text" id="category" name="category" value="{{ product.category or '' }}">
+        </div>
+        
+        <div style="display: flex; gap: 1rem;">
+            <button type="submit" class="btn btn-success">Update Product</button>
+            <a href="{{ url_for('products.list_products') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

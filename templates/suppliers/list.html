@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Suppliers - Inventory Management System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h1 class="card-title">Suppliers</h1>
+        {% if current_user.is_admin() or current_user.is_manager() %}
+        <a href="{{ url_for('suppliers.create_supplier') }}" class="btn btn-primary">+ Add Supplier</a>
+        {% endif %}
+    </div>
+    
+    <form method="GET" style="margin-bottom: 1.5rem; display: flex; gap: 1rem;">
+        <input type="text" name="search" placeholder="Search by name or city..." value="{{ search }}">
+        <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+    
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Contact Person</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>City</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for supplier in suppliers.items %}
+            <tr>
+                <td><strong>{{ supplier.name }}</strong></td>
+                <td>{{ supplier.contact_person or 'N/A' }}</td>
+                <td>{{ supplier.email or 'N/A' }}</td>
+                <td>{{ supplier.phone or 'N/A' }}</td>
+                <td>{{ supplier.city or 'N/A' }}</td>
+                <td>
+                    <a href="{{ url_for('suppliers.view_supplier', supplier_id=supplier.id) }}" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">View</a>
+                    {% if current_user.is_admin() or current_user.is_manager() %}
+                    <a href="{{ url_for('suppliers.edit_supplier', supplier_id=supplier.id) }}" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Edit</a>
+                    <form method="POST" action="{{ url_for('suppliers.delete_supplier', supplier_id=supplier.id) }}" style="display: inline;" onsubmit="return confirm('Are you sure?');">
+                        <button type="submit" class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Delete</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <div class="pagination">
+        {% if suppliers.has_prev %}
+        <a href="{{ url_for('suppliers.list_suppliers', page=suppliers.prev_num, search=search) }}">« Previous</a>
+        {% endif %}
+        
+        {% for page_num in suppliers.iter_pages() %}
+            {% if page_num %}
+                {% if page_num == suppliers.page %}
+                <span class="active">{{ page_num }}</span>
+                {% else %}
+                <a href="{{ url_for('suppliers.list_suppliers', page=page_num, search=search) }}">{{ page_num }}</a>
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+        
+        {% if suppliers.has_next %}
+        <a href="{{ url_for('suppliers.list_suppliers', page=suppliers.next_num, search=search) }}">Next »</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
