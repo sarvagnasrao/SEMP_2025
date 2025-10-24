@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}{{ warehouse.name }} - Inventory Management System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h1 class="card-title">{{ warehouse.name }}</h1>
+        {% if current_user.is_admin() %}
+        <div>
+            <a href="{{ url_for('warehouses.edit_warehouse', warehouse_id=warehouse.id) }}" class="btn btn-primary">Edit</a>
+            <a href="{{ url_for('warehouses.list_warehouses') }}" class="btn btn-secondary">Back</a>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="grid" style="grid-template-columns: repeat(2, 1fr);">
+        <div>
+            <p><strong>Location:</strong> {{ warehouse.location }}</p>
+            <p><strong>City:</strong> {{ warehouse.city or 'N/A' }}</p>
+            <p><strong>Country:</strong> {{ warehouse.country or 'N/A' }}</p>
+        </div>
+        <div>
+            <p><strong>Capacity:</strong> {{ warehouse.capacity or 'N/A' }} units</p>
+            <p><strong>Total Items:</strong> {{ total_items }}</p>
+            <p><strong>Status:</strong> 
+                {% if warehouse.is_active %}
+                <span class="badge badge-success">Active</span>
+                {% else %}
+                <span class="badge badge-danger">Inactive</span>
+                {% endif %}
+            </p>
+        </div>
+    </div>
+</div>
+
+{% if staff %}
+<div class="card">
+    <h2 class="card-title">Staff Assigned</h2>
+    
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for person in staff %}
+            <tr>
+                <td><strong>{{ person.username }}</strong></td>
+                <td>{{ person.email }}</td>
+                <td><span class="badge badge-success">{{ person.role }}</span></td>
+                <td>
+                    {% if person.is_active %}
+                    <span class="badge badge-success">Active</span>
+                    {% else %}
+                    <span class="badge badge-danger">Inactive</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<div class="card">
+    <h2 class="card-title">Current Inventory</h2>
+    
+    {% if inventory %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>SKU</th>
+                <th>Quantity</th>
+                <th>Min Level</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for inv in inventory %}
+            <tr>
+                <td><strong>{{ inv.product.name }}</strong></td>
+                <td>{{ inv.product.sku }}</td>
+                <td>{{ inv.quantity }}</td>
+                <td>{{ inv.product.min_stock_level }}</td>
+                <td>
+                    {% if inv.quantity == 0 %}
+                    <span class="badge badge-danger">Out of Stock</span>
+                    {% elif inv.quantity <= inv.product.min_stock_level %}
+                    <span class="badge badge-warning">Low Stock</span>
+                    {% else %}
+                    <span class="badge badge-success">In Stock</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No inventory items in this warehouse.</p>
+    {% endif %}
+</div>
+{% endblock %}

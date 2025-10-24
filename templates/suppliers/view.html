@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}{{ supplier.name }} - Inventory Management System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h1 class="card-title">{{ supplier.name }}</h1>
+        {% if current_user.is_admin() or current_user.is_manager() %}
+        <div>
+            <a href="{{ url_for('suppliers.edit_supplier', supplier_id=supplier.id) }}" class="btn btn-primary">Edit</a>
+            <a href="{{ url_for('suppliers.list_suppliers') }}" class="btn btn-secondary">Back</a>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="grid" style="grid-template-columns: repeat(2, 1fr);">
+        <div>
+            <p><strong>Contact Person:</strong> {{ supplier.contact_person or 'N/A' }}</p>
+            <p><strong>Email:</strong> {{ supplier.email or 'N/A' }}</p>
+            <p><strong>Phone:</strong> {{ supplier.phone or 'N/A' }}</p>
+        </div>
+        <div>
+            <p><strong>City:</strong> {{ supplier.city or 'N/A' }}</p>
+            <p><strong>Country:</strong> {{ supplier.country or 'N/A' }}</p>
+            <p><strong>Status:</strong> 
+                {% if supplier.is_active %}
+                <span class="badge badge-success">Active</span>
+                {% else %}
+                <span class="badge badge-danger">Inactive</span>
+                {% endif %}
+            </p>
+        </div>
+    </div>
+    
+    {% if supplier.address %}
+    <div style="margin-top: 2rem;">
+        <h3>Address</h3>
+        <p>{{ supplier.address }}</p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2 class="card-title">Products from this Supplier</h2>
+    
+    {% if products %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>SKU</th>
+                <th>Price</th>
+                <th>Category</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in products %}
+            <tr>
+                <td><strong>{{ product.name }}</strong></td>
+                <td>{{ product.sku }}</td>
+                <td>${{ "%.2f"|format(product.price) }}</td>
+                <td>{{ product.category or 'N/A' }}</td>
+                <td>
+                    <a href="{{ url_for('products.view_product', product_id=product.id) }}" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">View</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No products from this supplier yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

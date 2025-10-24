@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Inventory Management System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 class="card-title">Inventory Reports</h1>
+    
+    <form method="GET" style="margin-bottom: 1.5rem; display: flex; gap: 1rem;">
+        <select name="warehouse_id">
+            <option value="">All Warehouses</option>
+            {% for warehouse in warehouses %}
+            <option value="{{ warehouse.id }}" {% if warehouse.id == selected_warehouse %}selected{% endif %}>{{ warehouse.name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Filter</button>
+    </form>
+    
+    <div class="grid">
+        <div class="stat-card">
+            <div class="stat-card-title">Total Items</div>
+            <div class="stat-card-value">{{ inventory_items|length }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-title">Inventory Value</div>
+            <div class="stat-card-value">${{ "%.2f"|format(total_value) }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2 class="card-title">Stock Levels</h2>
+    
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Warehouse</th>
+                <th>Product</th>
+                <th>SKU</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Total Value</th>
+                <th>Min Level</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in inventory_items %}
+            <tr>
+                <td><strong>{{ item.warehouse.name }}</strong></td>
+                <td><a href="{{ url_for('products.view_product', product_id=item.product.id) }}" style="color: #667eea;">{{ item.product.name }}</a></td>
+                <td>{{ item.product.sku }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>${{ "%.2f"|format(item.product.price) }}</td>
+                <td>${{ "%.2f"|format(item.product.price * item.quantity) }}</td>
+                <td>{{ item.product.min_stock_level }}</td>
+                <td>
+                    {% if item.quantity == 0 %}
+                    <span class="badge badge-danger">Out of Stock</span>
+                    {% elif item.quantity <= item.product.min_stock_level %}
+                    <span class="badge badge-warning">Low Stock</span>
+                    {% else %}
+                    <span class="badge badge-success">In Stock</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" style="text-align: center;">No inventory items found</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2 class="card-title">Summary Statistics</h2>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+        {% set out_of_stock = inventory_items|selectattr('quantity', 'eq', 0)|list %}
+        {% set low_stock = inventory_items|selectattr('quantity', '<=', inventory_items[0].product.min_stock_level if inventory_items else 0)|list %}
+        
+        <div style="padding: 1rem; background: #f8d7da; border-radius: 4px;">
+            <strong style="color: #721c24;">Out of Stock Items</strong>
+            <div style="font-size: 1.5rem; color: #721c24;">{{ out_of_stock|length }}</div>
+        </div>
+        
+        <div style="padding: 1rem; background: #fff3cd; border-radius: 4px;">
+            <strong style="color: #856404;">Low Stock Items</strong>
+            <div style="font-size: 1.5rem; color: #856404;">{{ low_stock|length }}</div>
+        </div>
+        
+        <div style="padding: 1rem; background: #d4edda; border-radius: 4px;">
+            <strong style="color: #155724;">In Stock Items</strong>
+            <div style="font-size: 1.5rem; color: #155724;">{{ inventory_items|length - out_of_stock|length }}</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

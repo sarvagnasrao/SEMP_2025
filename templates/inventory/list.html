@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory - Inventory Management System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 class="card-title">Inventory Management</h1>
+    
+    <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+        <a href="{{ url_for('inventory.incoming') }}" class="btn btn-success">+ Incoming Stock</a>
+        <a href="{{ url_for('inventory.outgoing') }}" class="btn btn-danger">- Outgoing Stock</a>
+        <a href="{{ url_for('inventory.transactions') }}" class="btn btn-primary">View Transactions</a>
+    </div>
+    
+    <form method="GET" style="margin-bottom: 1.5rem; display: flex; gap: 1rem;">
+        <select name="warehouse_id">
+            <option value="">All Warehouses</option>
+            {% for warehouse in warehouses %}
+            <option value="{{ warehouse.id }}" {% if warehouse.id == selected_warehouse %}selected{% endif %}>{{ warehouse.name }}</option>
+            {% endfor %}
+        </select>
+        
+        <select name="product_id">
+            <option value="">All Products</option>
+            {% for product in products %}
+            <option value="{{ product.id }}" {% if product.id == selected_product %}selected{% endif %}>{{ product.name }}</option>
+            {% endfor %}
+        </select>
+        
+        <button type="submit" class="btn btn-primary">Filter</button>
+    </form>
+    
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Warehouse</th>
+                <th>Product</th>
+                <th>SKU</th>
+                <th>Quantity</th>
+                <th>Min Level</th>
+                <th>Status</th>
+                <th>Last Updated</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in inventory_items %}
+            <tr>
+                <td><strong>{{ item.warehouse.name }}</strong></td>
+                <td><a href="{{ url_for('products.view_product', product_id=item.product.id) }}" style="color: #667eea;">{{ item.product.name }}</a></td>
+                <td>{{ item.product.sku }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.product.min_stock_level }}</td>
+                <td>
+                    {% if item.quantity == 0 %}
+                    <span class="badge badge-danger">Out of Stock</span>
+                    {% elif item.quantity <= item.product.min_stock_level %}
+                    <span class="badge badge-warning">Low Stock</span>
+                    {% else %}
+                    <span class="badge badge-success">In Stock</span>
+                    {% endif %}
+                </td>
+                <td>{{ item.last_updated.strftime('%Y-%m-%d %H:%M') }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" style="text-align: center;">No inventory items found</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

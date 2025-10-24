@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Inventory Management System{% endblock %}
+
+{% block content %}
+<div>
+    <h1 style="font-size: 2.5rem; margin-bottom: 2rem; color: #667eea;">Dashboard</h1>
+    
+    <div class="grid">
+        <div class="stat-card">
+            <div class="stat-card-title">Total Products</div>
+            <div class="stat-card-value">{{ total_products }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-title">Total Warehouses</div>
+            <div class="stat-card-value">{{ total_warehouses }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-title">Total Staff</div>
+            <div class="stat-card-value">{{ total_staff }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-title">Inventory Value</div>
+            <div class="stat-card-value">${{ "%.2f"|format(total_inventory_value) }}</div>
+        </div>
+    </div>
+    
+    {% if out_of_stock_alerts %}
+    <div class="card" style="border-left: 4px solid #dc3545;">
+        <h2 class="card-title" style="color: #dc3545;">🚨 Out of Stock Alert</h2>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Warehouse</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for alert in out_of_stock_alerts %}
+                <tr>
+                    <td><strong>{{ alert.product.name }}</strong></td>
+                    <td>{{ alert.warehouse.name }}</td>
+                    <td>
+                        <a href="{{ url_for('products.view_product', product_id=alert.product.id) }}" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">View</a>
+                        <a href="{{ url_for('inventory.incoming') }}" class="btn btn-success" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Add Stock</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+    
+    {% if low_stock_alerts %}
+    <div class="card" style="border-left: 4px solid #ffc107;">
+        <h2 class="card-title" style="color: #ffc107;">⚠️ Low Stock Alert</h2>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Warehouse</th>
+                    <th>Current</th>
+                    <th>Min Level</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for alert in low_stock_alerts %}
+                <tr>
+                    <td><strong>{{ alert.product.name }}</strong></td>
+                    <td>{{ alert.warehouse.name }}</td>
+                    <td>{{ alert.quantity }}</td>
+                    <td>{{ alert.min_level }}</td>
+                    <td>
+                        <a href="{{ url_for('products.view_product', product_id=alert.product.id) }}" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">View</a>
+                        <a href="{{ url_for('inventory.incoming') }}" class="btn btn-success" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Restock</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+    
+    {% if not out_of_stock_alerts and not low_stock_alerts %}
+    <div class="card" style="border-left: 4px solid #28a745;">
+        <div style="text-align: center; padding: 2rem;">
+            <p style="font-size: 1.5rem; color: #28a745; margin-bottom: 0;">✓ All Stock Levels are Healthy</p>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="card">
+        <h2 class="card-title">Recent Transactions</h2>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Product</th>
+                    <th>Warehouse</th>
+                    <th>Quantity</th>
+                    <th>User</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for transaction in recent_transactions %}
+                <tr>
+                    <td>{{ transaction.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        {% if transaction.transaction_type == 'incoming' %}
+                        <span class="badge badge-success">Incoming</span>
+                        {% else %}
+                        <span class="badge badge-danger">Outgoing</span>
+                        {% endif %}
+                    </td>
+                    <td><a href="{{ url_for('products.view_product', product_id=transaction.product.id) }}" style="color: #667eea;">{{ transaction.product.name }}</a></td>
+                    <td>{{ transaction.warehouse.name }}</td>
+                    <td>{{ transaction.quantity }}</td>
+                    <td>{{ transaction.user.username }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div style="text-align: center; margin-top: 1rem;">
+            <a href="{{ url_for('inventory.transactions') }}" class="btn btn-primary">View All Transactions</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

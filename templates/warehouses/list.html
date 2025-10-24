@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Warehouses - Inventory Management System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h1 class="card-title">Warehouses</h1>
+        {% if current_user.is_admin() %}
+        <a href="{{ url_for('warehouses.create_warehouse') }}" class="btn btn-primary">+ Add Warehouse</a>
+        {% endif %}
+    </div>
+    
+    <form method="GET" style="margin-bottom: 1.5rem; display: flex; gap: 1rem;">
+        <input type="text" name="search" placeholder="Search by name or city..." value="{{ search }}">
+        <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+    
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Location</th>
+                <th>City</th>
+                <th>Country</th>
+                <th>Capacity</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for warehouse in warehouses.items %}
+            <tr>
+                <td><strong>{{ warehouse.name }}</strong></td>
+                <td>{{ warehouse.location }}</td>
+                <td>{{ warehouse.city or 'N/A' }}</td>
+                <td>{{ warehouse.country or 'N/A' }}</td>
+                <td>{{ warehouse.capacity or 'N/A' }}</td>
+                <td>
+                    <a href="{{ url_for('warehouses.view_warehouse', warehouse_id=warehouse.id) }}" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">View</a>
+                    {% if current_user.is_admin() %}
+                    <a href="{{ url_for('warehouses.edit_warehouse', warehouse_id=warehouse.id) }}" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Edit</a>
+                    <form method="POST" action="{{ url_for('warehouses.delete_warehouse', warehouse_id=warehouse.id) }}" style="display: inline;" onsubmit="return confirm('Are you sure?');">
+                        <button type="submit" class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Delete</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <div class="pagination">
+        {% if warehouses.has_prev %}
+        <a href="{{ url_for('warehouses.list_warehouses', page=warehouses.prev_num, search=search) }}">« Previous</a>
+        {% endif %}
+        
+        {% for page_num in warehouses.iter_pages() %}
+            {% if page_num %}
+                {% if page_num == warehouses.page %}
+                <span class="active">{{ page_num }}</span>
+                {% else %}
+                <a href="{{ url_for('warehouses.list_warehouses', page=page_num, search=search) }}">{{ page_num }}</a>
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+        
+        {% if warehouses.has_next %}
+        <a href="{{ url_for('warehouses.list_warehouses', page=warehouses.next_num, search=search) }}">Next »</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

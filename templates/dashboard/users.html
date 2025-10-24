@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}User Management - Inventory Management System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h1 class="card-title">User Management</h1>
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('createUserForm').style.display = document.getElementById('createUserForm').style.display === 'none' ? 'block' : 'none'">+ Add New User</button>
+    </div>
+    
+    <div id="createUserForm" style="display: none; margin-bottom: 2rem; padding: 1.5rem; background: #f8f9fa; border-radius: 8px; border: 2px solid #667eea;">
+        <h3 style="color: #667eea; margin-bottom: 1.5rem;">Create New User</h3>
+        
+        <form method="POST">
+            <input type="hidden" name="action" value="create_user">
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+                <div class="form-group">
+                    <label for="username">Username *</label>
+                    <input type="text" id="username" name="username" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">Email *</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password *</label>
+                    <input type="password" id="password" name="password" required minlength="6">
+                    <small style="color: #666; margin-top: 0.25rem; display: block;">Minimum 6 characters</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="confirm_password">Confirm Password *</label>
+                    <input type="password" id="confirm_password" name="confirm_password" required minlength="6">
+                </div>
+                
+                <div class="form-group">
+                    <label for="role">Role *</label>
+                    <select id="role" name="role" required>
+                        <option value="">Select Role</option>
+                        <option value="staff">Staff</option>
+                        <option value="manager">Manager</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="warehouse_id">Assign Warehouse (Optional)</label>
+                    <select id="warehouse_id" name="warehouse_id">
+                        <option value="">No Warehouse</option>
+                        {% for warehouse in warehouses %}
+                        <option value="{{ warehouse.id }}">{{ warehouse.name }} ({{ warehouse.city }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                <button type="submit" class="btn btn-success">Create User</button>
+                <button type="button" class="btn btn-secondary" onclick="document.getElementById('createUserForm').style.display = 'none'">Cancel</button>
+            </div>
+        </form>
+    </div>
+    
+    <div id="editUserModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: white; padding: 2rem; border-radius: 8px; width: 90%; max-width: 500px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            <h3 style="color: #667eea; margin-bottom: 1.5rem;">Edit User</h3>
+            
+            <form method="POST" id="editUserForm">
+                <input type="hidden" name="action" value="edit_user">
+                <input type="hidden" name="user_id" id="editUserId">
+                
+                <div class="form-group">
+                    <label for="editUsername">Username *</label>
+                    <input type="text" id="editUsername" name="username" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="editEmail">Email *</label>
+                    <input type="email" id="editEmail" name="email" required>
+                </div>
+                
+                <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                    <button type="submit" class="btn btn-success">Save Changes</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Warehouse</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in users.items %}
+            <tr>
+                <td><strong>{{ user.username }}</strong></td>
+                <td>{{ user.email }}</td>
+                <td>
+                    <form method="POST" style="display: inline;">
+                        <input type="hidden" name="action" value="change_role">
+                        <input type="hidden" name="user_id" value="{{ user.id }}">
+                        <select name="role" style="padding: 0.25rem; border: 1px solid #ddd; border-radius: 4px;" onchange="this.form.submit()">
+                            <option value="staff" {% if user.role == 'staff' %}selected{% endif %}>Staff</option>
+                            <option value="manager" {% if user.role == 'manager' %}selected{% endif %}>Manager</option>
+                            <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Admin</option>
+                        </select>
+                    </form>
+                </td>
+                <td>
+                    {% if user.warehouse %}
+                    {{ user.warehouse.name }}
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>
+                    {% if user.is_active %}
+                    <span class="badge badge-success">Active</span>
+                    {% else %}
+                    <span class="badge badge-danger">Inactive</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="action-dropdown" style="position: relative; display: inline-block;">
+                        <button type="button" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.875rem;" onclick="toggleActionMenu({{ user.id }})">⋯ Actions</button>
+                        
+                        <div id="menu-{{ user.id }}" class="action-menu" style="display: none; position: absolute; background: white; border: 1px solid #ddd; border-radius: 4px; min-width: 180px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); z-index: 100; top: 100%; right: 0; margin-top: 0.5rem;">
+                            <button type="button" style="width: 100%; text-align: left; padding: 0.75rem 1rem; border: none; background: none; cursor: pointer; font-size: 0.875rem;" onclick="openEditModal({{ user.id }}, '{{ user.username }}', '{{ user.email }}'); closeActionMenu({{ user.id }})">✏️ Edit Info</button>
+                            
+                            <div style="border-top: 1px solid #eee;"></div>
+                            
+                            <form method="POST" style="display: block;">
+                                <input type="hidden" name="action" value="assign_warehouse">
+                                <input type="hidden" name="user_id" value="{{ user.id }}">
+                                <select name="warehouse_id" style="width: 100%; padding: 0.75rem 1rem; border: none; background: none; cursor: pointer; font-size: 0.875rem;" onchange="this.form.submit()">
+                                    <option value="">🏢 Assign Warehouse</option>
+                                    {% for warehouse in warehouses %}
+                                    <option value="{{ warehouse.id }}" {% if user.warehouse_id == warehouse.id %}selected{% endif %}>{{ warehouse.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </form>
+                            
+                            <div style="border-top: 1px solid #eee;"></div>
+                            
+                            {% if user.is_active %}
+                            <form method="POST" style="display: block;" onsubmit="return confirm('Deactivate this user?');">
+                                <input type="hidden" name="action" value="deactivate">
+                                <input type="hidden" name="user_id" value="{{ user.id }}">
+                                <button type="submit" style="width: 100%; text-align: left; padding: 0.75rem 1rem; border: none; background: none; cursor: pointer; font-size: 0.875rem; color: #ff9800;">⏸️ Deactivate</button>
+                            </form>
+                            {% else %}
+                            <form method="POST" style="display: block;">
+                                <input type="hidden" name="action" value="activate">
+                                <input type="hidden" name="user_id" value="{{ user.id }}">
+                                <button type="submit" style="width: 100%; text-align: left; padding: 0.75rem 1rem; border: none; background: none; cursor: pointer; font-size: 0.875rem; color: #28a745;">✓ Activate</button>
+                            </form>
+                            {% endif %}
+                            
+                            {% if user.id != current_user.id %}
+                            <div style="border-top: 1px solid #eee;"></div>
+                            <form method="POST" style="display: block;" onsubmit="return confirm('Delete this user? This action cannot be undone.');">
+                                <input type="hidden" name="action" value="delete_user">
+                                <input type="hidden" name="user_id" value="{{ user.id }}">
+                                <button type="submit" style="width: 100%; text-align: left; padding: 0.75rem 1rem; border: none; background: none; cursor: pointer; font-size: 0.875rem; color: #dc3545;">🗑️ Delete</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <div class="pagination">
+        {% if users.has_prev %}
+        <a href="{{ url_for('dashboard.manage_users', page=users.prev_num) }}">« Previous</a>
+        {% endif %}
+        
+        {% for page_num in users.iter_pages() %}
+            {% if page_num %}
+                {% if page_num == users.page %}
+                <span class="active">{{ page_num }}</span>
+                {% else %}
+                <a href="{{ url_for('dashboard.manage_users', page=page_num) }}">{{ page_num }}</a>
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+        
+        {% if users.has_next %}
+        <a href="{{ url_for('dashboard.manage_users', page=users.next_num) }}">Next »</a>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function openEditModal(userId, username, email) {
+    document.getElementById('editUserId').value = userId;
+    document.getElementById('editUsername').value = username;
+    document.getElementById('editEmail').value = email;
+    document.getElementById('editUserModal').style.display = 'flex';
+}
+
+function closeEditModal() {
+    document.getElementById('editUserModal').style.display = 'none';
+}
+
+function toggleActionMenu(userId) {
+    const menu = document.getElementById('menu-' + userId);
+    const allMenus = document.querySelectorAll('.action-menu');
+    allMenus.forEach(m => {
+        if (m.id !== 'menu-' + userId) {
+            m.style.display = 'none';
+        }
+    });
+    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+}
+
+function closeActionMenu(userId) {
+    const menu = document.getElementById('menu-' + userId);
+    menu.style.display = 'none';
+}
+
+document.addEventListener('click', function(event) {
+    if (!event.target.closest('.action-dropdown')) {
+        document.querySelectorAll('.action-menu').forEach(menu => {
+            menu.style.display = 'none';
+        });
+    }
+});
+
+document.getElementById('editUserModal').addEventListener('click', function(event) {
+    if (event.target === this) {
+        closeEditModal();
+    }
+});
+</script>
+{% endblock %}

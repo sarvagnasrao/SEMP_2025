@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} - Inventory Management System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h1 class="card-title">{{ product.name }}</h1>
+        {% if current_user.is_admin() %}
+        <div>
+            <a href="{{ url_for('products.edit_product', product_id=product.id) }}" class="btn btn-primary">Edit</a>
+            <a href="{{ url_for('products.list_products') }}" class="btn btn-secondary">Back</a>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="grid" style="grid-template-columns: repeat(2, 1fr);">
+        <div>
+            <p><strong>SKU:</strong> {{ product.sku }}</p>
+            <p><strong>Supplier:</strong> <a href="{{ url_for('suppliers.view_supplier', supplier_id=product.supplier.id) }}" style="color: #667eea;">{{ product.supplier.name }}</a></p>
+            <p><strong>Price:</strong> ${{ "%.2f"|format(product.price) }}</p>
+            <p><strong>Category:</strong> {{ product.category or 'N/A' }}</p>
+            <p><strong>Min Stock Level:</strong> {{ product.min_stock_level }}</p>
+        </div>
+        <div>
+            <p><strong>Created:</strong> {{ product.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+            <p><strong>Last Updated:</strong> {{ product.updated_at.strftime('%Y-%m-%d %H:%M') }}</p>
+            <p><strong>Status:</strong> 
+                {% if product.is_active %}
+                <span class="badge badge-success">Active</span>
+                {% else %}
+                <span class="badge badge-danger">Inactive</span>
+                {% endif %}
+            </p>
+        </div>
+    </div>
+    
+    {% if product.description %}
+    <div style="margin-top: 2rem;">
+        <h3>Description</h3>
+        <p>{{ product.description }}</p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2 class="card-title">Stock Levels by Warehouse</h2>
+    
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Warehouse</th>
+                <th>Location</th>
+                <th>Quantity</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for inventory in inventory_data %}
+            <tr>
+                <td><strong>{{ inventory.warehouse.name }}</strong></td>
+                <td>{{ inventory.warehouse.city }}, {{ inventory.warehouse.country }}</td>
+                <td>{{ inventory.quantity }}</td>
+                <td>
+                    {% if inventory.quantity == 0 %}
+                    <span class="badge badge-danger">Out of Stock</span>
+                    {% elif inventory.quantity <= product.min_stock_level %}
+                    <span class="badge badge-warning">Low Stock</span>
+                    {% else %}
+                    <span class="badge badge-success">In Stock</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
